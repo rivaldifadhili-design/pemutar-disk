@@ -322,17 +322,17 @@ body.hl #home{justify-content:flex-start}
 #home,#discs,#shelf{overflow-anchor:none}
 #colA{display:flex;flex-direction:column;align-items:center;gap:calc(var(--gap)*.8);flex:none}
 #colA #player{width:var(--wh);height:var(--wh);flex:none}
-#lyrKeys{position:absolute;left:calc(var(--cell)*.07);right:calc(var(--cell)*.07);bottom:calc(var(--cell)*.07);height:min(52px,48%);display:flex;gap:8px;align-items:stretch;padding:5px 6px;border-radius:calc(var(--cell)*.09);
-  background:linear-gradient(180deg,#e9dcc2,#d6c29e);box-shadow:0 -6px 14px -6px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(120,95,60,.45);
-  opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .22s,transform .22s;z-index:3}
-#lyrHome{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#lyrKeys{position:absolute;left:calc(var(--cell)*.07);top:calc(var(--cell)*.07);bottom:calc(var(--cell)*.07);width:68px;display:flex;flex-direction:column;gap:5px;z-index:3;
+  opacity:0;pointer-events:none;transform:translateX(-6px);transition:opacity .2s,transform .2s}
+.lyr .side{transition:width .2s}
+#lyrBox.nudge .side{width:68px;opacity:0}
 #lyrBox.nudge #lyrKeys{opacity:1;pointer-events:auto;transform:none}
-#lyrBox.nudge .vfd .nxt{opacity:0}
-#lyrBox.nudge .vfd{justify-content:flex-start;padding-top:6px}
-.lk{flex:none;min-width:74px;border-radius:8px;border:1px solid #9c8459;background:linear-gradient(180deg,#f6eedd,#e3d3b2);color:#3a2a14;font:600 13px -apple-system,"SF Pro Text",sans-serif;box-shadow:0 2px 0 #a8916a,inset 0 1px 0 #fff;-webkit-tap-highlight-color:transparent}
+.lk{flex:1;min-height:0;border-radius:8px;border:1px solid #9c8459;background:linear-gradient(180deg,#f6eedd,#e3d3b2);color:#3a2a14;font:700 13px/1 -apple-system,"SF Pro Text",sans-serif;box-shadow:0 2px 0 #a8916a,inset 0 1px 0 #fff;-webkit-tap-highlight-color:transparent;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lk small{font-weight:600;font-size:9px;letter-spacing:.12em;opacity:.7}
 .lk:active{transform:translateY(2px);box-shadow:0 0 0 #a8916a,inset 0 1px 0 #fff}
-.lk.rd{flex:1;min-width:0;border:0;border-radius:6px;background:radial-gradient(120% 120% at 30% 0%,#0f201f 0,#050b0b 70%);color:#7ff5dc;font:20px 'VT323','DotGothic16',ui-monospace,monospace;letter-spacing:.08em;text-shadow:0 0 6px rgba(127,245,220,.7);box-shadow:inset 0 2px 6px rgba(0,0,0,.9)}
+.lk.rd{flex:.8;border:0;border-radius:6px;background:radial-gradient(120% 120% at 30% 0%,#0f201f 0,#050b0b 70%);color:#7ff5dc;font:17px/1 'VT323','DotGothic16',ui-monospace,monospace;letter-spacing:.04em;text-shadow:0 0 6px rgba(127,245,220,.7);box-shadow:inset 0 2px 6px rgba(0,0,0,.9)}
 .lk.rd:active{transform:none}
+@media (max-width:600px){.lk small{display:none}#lyrKeys{width:58px;gap:4px}#lyrBox.nudge .side{width:58px}.lk{font-size:12px}}
 #lyrBox{width:var(--wh);height:max(88px,calc(var(--wh)*.24));flex:none}
 #colB{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--gap)*.8)}
 body.hl #colB{height:100%}
@@ -513,7 +513,7 @@ body.stage #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 70px)}
       <div class="lid"></div>
     </div>
   </section>
-  <section class="lyr" id="lyrBox"><div class="side"><span class="mark">LIRIK</span><span class="led" id="lyrLed"></span><span class="mark">SYNC</span></div><div class="vfd idle" id="lyrHome"><div class="ln cur">— LIRIK —</div><div class="ln nxt"></div><span class="src" id="lyrSrc"></span></div><div id="lyrKeys"><button class="lk" id="lkM" aria-label="Lirik lebih cepat setengah detik">◀ 0,5 dtk</button><button class="lk rd" id="lkR" aria-label="Kembalikan waktu lirik">PAS 0,0</button><button class="lk" id="lkP" aria-label="Lirik lebih lambat setengah detik">0,5 dtk ▶</button></div></section></div><div id="colB"><div class="dhead"><b>Disk</b><small id="dCount"></small><button class="pill r" id="selBtn">Pilih</button></div><div id="discs"></div></div>
+  <section class="lyr" id="lyrBox"><div class="side"><span class="mark">LIRIK</span><span class="led" id="lyrLed"></span><span class="mark">SYNC</span></div><div class="vfd idle" id="lyrHome"><div class="ln cur">— LIRIK —</div><div class="ln nxt"></div><span class="src" id="lyrSrc"></span></div><div id="lyrKeys"><button class="lk" id="lkM" aria-label="Lirik lebih cepat setengah detik">−0,5<small>CEPAT</small></button><button class="lk rd" id="lkR" aria-label="Kembalikan waktu lirik">PAS</button><button class="lk" id="lkP" aria-label="Lirik lebih lambat setengah detik">+0,5<small>LAMBAT</small></button></div></section></div><div id="colB"><div class="dhead"><b>Disk</b><small id="dCount"></small><button class="pill r" id="selBtn">Pilih</button></div><div id="discs"></div></div>
 </main>
 <div id="dots"><i></i><i></i></div>
 <div id="toast"></div>
@@ -1873,10 +1873,10 @@ function setLyr(el,prev,cur,next,anim){const c=el.querySelector('.cur'),n=el.que
   if(n)n.textContent=next;if(p)p.textContent=prev}
 const offOf=d=>(d.lyrOff||0)+(d.lyrAdj||0);
 const NG={t:0,lp:0,x:0,y:0,pt:0};
-function nudgeShow(on){const b=$('#lyrBox');clearTimeout(NG.t);b.classList.toggle('nudge',on);if(on){nudgeRead();NG.t=setTimeout(()=>nudgeShow(false),4000)}}
-function nudgeRead(){const d=P.disk,a=d?(d.lyrAdj||0):0,v=Math.abs(a).toFixed(1).replace('.',',');$('#lkR').textContent=a===0?'PAS 0,0':(a<0?'CEPAT −':'LAMBAT +')+v}
+function nudgeShow(on){const b=$('#lyrBox');clearTimeout(NG.t);b.classList.toggle('nudge',on);if(on){nudgeRead();NG.t=setTimeout(()=>nudgeShow(false),6000)}}
+function nudgeRead(){const d=P.disk,a=d?(d.lyrAdj||0):0,v=Math.abs(a).toFixed(1).replace('.',',');$('#lkR').textContent=a===0?'PAS':(a<0?'−':'+')+v}
 function nudge(dl){const d=P.disk;if(!d)return;d.lyrAdj=dl===0?0:Math.max(-5,Math.min(5,Math.round(((d.lyrAdj||0)+dl)*10)/10));LY.idx=-9;nudgeRead();sfx.click&&sfx.click();
-  try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}clearTimeout(NG.pt);NG.pt=setTimeout(()=>persist(d),600);clearTimeout(NG.t);NG.t=setTimeout(()=>nudgeShow(false),4000)}
+  try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}clearTimeout(NG.pt);NG.pt=setTimeout(()=>persist(d),600);clearTimeout(NG.t);NG.t=setTimeout(()=>nudgeShow(false),6000)}
 (()=>{const h=$('#lyrHome');
   h.addEventListener('pointerdown',e=>{NG.x=e.clientX;NG.y=e.clientY;clearTimeout(NG.lp);NG.lp=setTimeout(()=>{const d=P.disk,L=d&&lyrFor(d);
     if(!L){toast('Belum ada lirik untuk lagu ini');return}if(!L.timed){toast('Lirik ini tanpa waktu, jadi tidak bisa digeser');return}nudgeShow(true);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}},450)});
