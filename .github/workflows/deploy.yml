@@ -1,0 +1,19 @@
+name: Deploy ke Cloudflare (onlymusic)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan folder situs
+        run: mkdir site && rsync -a --exclude '.git' --exclude '.github' --exclude 'README.md' ./ site/
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=onlymusic --branch=main --commit-dirty=true
