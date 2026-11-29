@@ -1567,9 +1567,6 @@ function packPdisk(items,extra){const meta=Object.assign({app:'pemutar-disk',v:1
   for(const r of items){const it=Object.assign({},r);delete it.blob;it.off=off;it.size=r.blob.size;it.btype=r.blob.type||'audio/mpeg';meta.items.push(it);parts.push(r.blob);off+=r.blob.size}
   const head=new TextEncoder().encode(JSON.stringify(meta)),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,head.length);
   return new Blob([new TextEncoder().encode('PDSK'),len,head,...parts],{type:'application/octet-stream'})}
-async function shareFile(blob,name,title,type){const file=new File([blob],name,{type:type||'application/octet-stream'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return true}}catch(e){if(e&&e.name==='AbortError')return false}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);toast(type&&type.startsWith('audio')?'Lagu tersimpan di Unduhan — kirim filenya ke temanmu ✓':'File disk disimpan ✓');return true}catch(e){toast('Tidak bisa mengirim dari sini — coba dari versi aplikasi');return false}}
 function shiftLrc(t,off){if(!off)return t;return t.replace(/\[(\d+):(\d+(?:\.\d+)?)\]/g,(m,a,b)=>{const x=Math.max(0,+a*60+ +b+off);return '['+String(Math.floor(x/60)).padStart(2,'0')+':'+(x%60).toFixed(2).padStart(5,'0')+']'})}
 function id3Frame(id,body){const h=new Uint8Array(10);for(let i=0;i<4;i++)h[i]=id.charCodeAt(i);new DataView(h.buffer).setUint32(4,body.length);return[h,body]}
 function u16(str,term){const o=new Uint8Array(2+str.length*2+(term?2:0));o[0]=0xFF;o[1]=0xFE;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);o[2+i*2]=c&255;o[3+i*2]=c>>8}return o}
@@ -1588,12 +1585,23 @@ async function taggedMp3(d,from){const u=new Uint8Array(await d.file.arrayBuffer
     F.push(...id3Frame('APIC',cat([new Uint8Array([0]),new TextEncoder().encode(m[1]),new Uint8Array([0,3,0]),img])))}}
   const body=cat(F),h=new Uint8Array(10);h.set([0x49,0x44,0x33,3,0,0]);const n=body.length;h[6]=(n>>21)&127;h[7]=(n>>14)&127;h[8]=(n>>7)&127;h[9]=n&127;
   return new Blob([h,body,u.subarray(st)],{type:'audio/mpeg'})}
-async function sendDisk(d){
+async function buildSend(d){
   const safe=(d.title+(d.artist&&d.artist!=='Disk pribadi'?' - '+d.artist:'')).replace(/[\\/:*?"<>|]+/g,'').slice(0,70)||'lagu';
-  const from=PF.cur.name,ttl='Disk dari '+from+': '+d.title;let blob=null,ext='mp3',type='audio/mpeg';
+  const from=PF.cur.name;let blob=null,ext='mp3',type='audio/mpeg';
   try{blob=await taggedMp3(d,from)}catch(e){blob=null}
   if(!blob){blob=d.file;type=d.file.type||'audio/mpeg';ext=({'audio/mp4':'m4a','audio/x-m4a':'m4a','audio/aac':'aac','audio/wav':'wav','audio/x-wav':'wav','audio/flac':'flac','audio/ogg':'ogg','audio/mpeg':'mp3'})[type]||'m4a'}
-  await shareFile(blob,safe+'.'+ext,ttl,type)}
+  return{file:new File([blob],safe+'.'+ext,{type}),title:'Disk dari '+from+': '+d.title}}
+function prepSend(d){const key=d.title+'|'+d.artist+'|'+(d.lyrOff||0)+'|'+(d.lyr||'').length+'|'+(d.cover||'').length;
+  if(d._send&&d._send.key===key)return d._send.p;const o={key,ready:null};o.p=buildSend(d).then(r=>{o.ready=r;return r});d._send=o;return o.p}
+function shareNow(r){const fs=r.files||[r.file],canSh=navigator.share&&(!navigator.canShare||navigator.canShare({files:fs}));
+  const save=()=>fs.forEach((f,i)=>setTimeout(()=>saveFile(f),i*400));
+  if(!canSh){save();return Promise.resolve()}
+  return navigator.share({files:fs,title:r.title}).catch(e=>{if(e&&e.name==='AbortError')return;
+    if(e&&e.name==='NotAllowedError'){toastAction(fs.length>1?fs.length+' lagu siap dikirim':'Lagu siap dikirim','Kirim',()=>shareNow(r),8000);return}save()})}
+function saveFile(file){try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);toast('Lagu tersimpan di Unduhan — kirim filenya ke temanmu ✓')}catch(e){toast('Tidak bisa mengirim dari sini')}}
+function sendDisk(d){const o=d._send;
+  if(o&&o.ready&&o.key===d.title+'|'+d.artist+'|'+(d.lyrOff||0)+'|'+(d.lyr||'').length+'|'+(d.cover||'').length)return shareNow(o.ready);
+  toast('Menyiapkan lagu…');return prepSend(d).then(shareNow)}
 async function importGift(meta){let n=0;
   for(const it of meta.items){const r=Object.assign({},it);delete r.off;delete r.size;delete r.btype;
     if(disks.some(x=>x.id===r.id))r.id='u'+Date.now()+Math.random().toString(36).slice(2,6);
@@ -1642,6 +1650,7 @@ function playNow(d,app){closePops();initAudio();
   if(!P.disk&&!Q.length){g.classList.add('fly');dropToPlayer(d,g);return}
   queueDisk(d,g).then(()=>{const i=Q.indexOf(d);if(i>0){Q.splice(i,1);Q.unshift(d);renderPile()}if(!P.busy)changerCycle()})}
 function openDiskMenu(d,app){
+  setTimeout(()=>{try{prepSend(d)}catch(e){}},50);
   const m=$('#dmenu'),n=d.plays||0,playing=P.disk===d,queued=Q.includes(d);
   m.querySelector('.dm-cover').style.backgroundImage=`url('${d.cover}')`;m.querySelector('.dm-title').textContent=d.title;
   m.querySelector('.dm-sub').textContent=`${d.artist} · ${n?n+'× diputar · '+tierOf(n):'baru'}${d.giftFrom?' · dari '+d.giftFrom:''}`;
@@ -1722,8 +1731,8 @@ async function selAction(a){
   if(a==='all'){const v=visibleDisks();if(SEL.length===v.length){SEL.length=0;document.querySelectorAll('.app.sel').forEach(x=>x.classList.remove('sel'))}else v.forEach(d=>{if(!SEL.includes(d)){SEL.push(d);const el=document.querySelector(`.app[data-id="${d.id}"]`);el&&el.classList.add('sel')}});selUpdate();return}
   const list=SEL.slice();if(!list.length)return;
   if(a==='rack'){const toHome=list.every(d=>d.shelf);list.forEach(d=>{if(!!d.shelf===!toHome)return;d.shelf=!toHome;persist(d);const el=document.querySelector(`.app[data-id="${d.id}"]`);if(el)placeApp(el,d);refreshApp(d)});updateShelf();exitSel();toast(toHome?`${list.length} disk kembali ke beranda`:`${list.length} disk disimpan di rak 🗄️`);return}
-  if(a==='send'){const blob=packPdisk(list.map(d=>({id:d.id,title:d.title,artist:d.artist,cover:d.cover,blob:d.file,lyr:d.lyr||'',plays:d.plays||0,added:d.added||Date.now()})),{kind:'gift',from:PF.cur.name});
-    exitSel();await shareFile(blob,`${list.length} disk dari ${PF.cur.name}.pdisk`.replace(/[\\/:*?"<>|]+/g,''),`${list.length} disk dari ${PF.cur.name}`);return}
+  if(a==='send'){exitSel();toast(`Menyiapkan ${list.length} lagu…`);const rs=await Promise.all(list.map(prepSend));
+    await shareNow({files:rs.map(r=>r.file),title:`${list.length} lagu dari ${PF.cur.name}`});return}
   if(a==='del'){exitSel();const pos=list.map(d=>disks.indexOf(d));list.forEach(d=>{const el=document.querySelector(`.app[data-id="${d.id}"]`);if(el)el.remove();disks.splice(disks.indexOf(d),1)});updateShelf();if(!P.disk)lcdIdle();
     const t=setTimeout(()=>list.forEach(d=>DB.del(d.id)),5600);
     toastAction(`${list.length} disk dihapus`,'Urungkan',()=>{clearTimeout(t);list.forEach((d,i)=>{disks.splice(Math.min(pos[i],disks.length),0,d);addApp(d)});updateShelf();if(!P.disk)lcdIdle();toast('Disk dikembalikan')},5200);return}
